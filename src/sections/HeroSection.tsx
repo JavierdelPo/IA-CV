@@ -159,12 +159,12 @@ export function HeroSection() {
             </div>
           </motion.div>
 
-          {/* Right column: Integrated personal presentation video player */}
+          {/* Right column: Integrated personal presentation video player (medium-sized) */}
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.12 }}
-            className="lg:col-span-5"
+            className="mx-auto w-full max-w-[380px] lg:col-span-5 lg:ml-auto lg:mr-0 lg:max-w-[400px]"
           >
             <VideoPlayer />
 

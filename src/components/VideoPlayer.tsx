@@ -29,6 +29,7 @@ export function VideoPlayer() {
   const [volume, setVolume] = useState(0.85);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [videoRatio, setVideoRatio] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -36,9 +37,9 @@ export function VideoPlayer() {
     const checkVideo = async () => {
       try {
         const res = await fetch(PERSONAL_INFO.assets.video, { method: 'HEAD' });
-        const contentType = res.headers.get('content-type') || '';
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
         if (!active) return;
-        if (res.ok && contentType.startsWith('video/')) {
+        if (res.ok && !contentType.includes('text/html')) {
           setVideoAvailable(true);
         } else {
           setVideoAvailable(false);
@@ -162,7 +163,14 @@ export function VideoPlayer() {
       </div>
 
       {/* Video / Cover viewport */}
-      <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3] w-full overflow-hidden rounded-2xl border border-paper-200 bg-charcoal-950 dark:border-white/10">
+      <div
+        style={videoAvailable && videoRatio ? { aspectRatio: videoRatio } : undefined}
+        className={`relative w-full overflow-hidden rounded-2xl border border-paper-200 bg-charcoal-950 dark:border-white/10 ${
+          videoAvailable && videoRatio
+            ? 'max-h-[360px]'
+            : 'aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3]'
+        }`}
+      >
         {videoAvailable ? (
           <video
             ref={videoRef}
@@ -175,11 +183,19 @@ export function VideoPlayer() {
               if (videoRef.current) setCurrentTime(videoRef.current.currentTime);
             }}
             onLoadedMetadata={() => {
-              if (videoRef.current) setDuration(videoRef.current.duration);
+              const vid = videoRef.current;
+              if (vid) {
+                setDuration(vid.duration);
+                if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+                  setVideoRatio(`${vid.videoWidth} / ${vid.videoHeight}`);
+                }
+              }
             }}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
             onEnded={() => setIsPlaying(false)}
             onError={() => setVideoAvailable(false)}
-            className="h-full w-full cursor-pointer object-cover object-top"
+            className="h-full w-full cursor-pointer object-contain"
           />
         ) : (
           <img
@@ -189,8 +205,10 @@ export function VideoPlayer() {
           />
         )}
 
-        {/* Warm architectural vignette */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-charcoal-950/85 via-charcoal-950/20 to-transparent" />
+        {/* Warm architectural vignette (hidden during active playback) */}
+        {(!isPlaying || !videoAvailable) && (
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-charcoal-950/75 via-charcoal-950/15 to-transparent" />
+        )}
 
         {/* Center play overlay */}
         {(!isPlaying || !videoAvailable) && (
